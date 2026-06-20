@@ -5,6 +5,8 @@
 ## 文件
 
 - `typing-practice.html` — 单文件应用，包含 HTML、CSS 和 JavaScript。
+- `README.md` — 本说明文档。
+- `AGENTS.md` — 面向开发/代理的备注。
 
 ## 功能
 
@@ -24,15 +26,22 @@ open typing-practice.html
 
 或把文件拖到浏览器窗口中。
 
+## 界面尺寸
+
+- 键盘舞台默认放大到 **1.44 倍**（相对于 EdClub 原始 685px 宽度），键盘与手型同步缩放。
+- 视口 ≤1100px 时舞台缩放到 **1.08 倍**；≤860px 时缩放到 **0.765 倍**。
+- 目标文字字号为 **2.7rem**，顶部统计数值字号为 **2.2rem**。
+
 ## 键盘与手型对齐
 
 键盘布局和手型图完全参照 EdClub 实现：
 
-- 键盘容器宽度为 **685px**（与 EdClub 一致）。
+- 键盘 SVG 视图：`viewBox="0 0 683.3 254"`，原始容器宽度 **685px**。
 - 手型图使用 EdClub 的 `hand-both.svg`，全局定位参数为：
   - `height: 363px`
   - `top: -10px; left: 0`
   - `transform: translateX(55px) scale(1.55)`
+- 舞台通过 CSS `transform: scale(1.44)` 整体放大，键盘和手型保持对齐。
 
 ## 技术说明
 
