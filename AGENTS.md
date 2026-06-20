@@ -2,49 +2,64 @@
 
 ## Project Overview
 
-The project root is currently empty. No source files, configuration files, or
-version-control metadata are present in the working directory. This appears to
-be an uninitialized workspace or a placeholder directory awaiting content.
+单文件英文打字练习页面，仿 [EdClub / TypingClub](https://www.edclub.com) 风格。
+所有代码都在 `typing-practice.html` 中，纯前端实现，无构建工具。
 
 ## Project Layout
 
 ```
-/Users/xicheng/ai/      <- project root (empty)
+/Users/xicheng/ai/
+├── typing-practice.html   <- 主应用（HTML + CSS + JS）
+├── README.md              <- 用户说明文档
+└── AGENTS.md              <- 本文件
 ```
-
-There are no `pyproject.toml`, `package.json`, `Cargo.toml`, `pom.xml`,
-`go.mod`, `requirements.txt`, `Makefile`, `README.md`, or other
-project-definition files.
 
 ## Technology Stack
 
-Not determinable. No build tool, runtime, package manager, framework, or
-language can be inferred from the current directory contents.
+- HTML5
+- CSS3
+- 原生 JavaScript
 
-## Build and Test Commands
+## How to Run
 
-No build or test commands are available. If you are asked to add code here,
-choose the tooling explicitly and initialize the corresponding project files.
+直接用浏览器打开 `typing-practice.html`：
 
-## Code Style Guidelines
+```bash
+open typing-practice.html
+```
 
-No conventions are established. Follow the idiomatic style of whichever stack
-is introduced, and update this file once conventions are set.
+或使用任意静态文件服务器：
 
-## Testing Instructions
+```bash
+python3 -m http.server 8080
+# 然后访问 http://localhost:8080/typing-practice.html
+```
 
-No tests exist. Add a testing framework compatible with the chosen stack and
-record how to run tests here.
+## Code Style
 
-## Security Considerations
+- 单文件应用，HTML/CSS/JS 内联在一起。
+- CSS 使用常规类名，键盘 SVG 使用 `ek*` 前缀，手型 SVG 使用 `st*` 前缀（来自 EdClub 资源）。
+- JavaScript 函数定义在页面底部 `<script>` 中。
 
-- No credentials, environment files, or generated artifacts are present, so
-  there are no immediate secret-exposure risks.
-- If the project is initialized, avoid committing secrets, `.env` files, build
-  outputs, or dependency lock files unless they are intended for version
-  control.
+## Key Implementation Details
 
-## Next Steps
+- 键盘 SVG 视图：`viewBox="0 0 683.3 254"`，容器宽度 **685px**。
+- 手型 SVG 来自 EdClub `hand-both.svg`，内联在页面中，ID 直接使用 EdClub 的 group ID（如 `a`、`space`、`key-0`、`minus` 等）。
+- 手型全局定位：`height: 363px; top: -10px; left: 0; transform: translateX(55px) scale(1.55);`
+- 目标文字单行显示并平滑滚动：`.instruction-inner` 使用 `transform: translateX(...)` 过渡动画。
+- 当前目标键高亮：`path.active { fill: #79bbff; }`，错误反馈：`path.incorrect { fill: #e97e7e; }`，正确反馈：`path.correct { stroke: #c2ea9a; }`。
 
-If this directory is supposed to contain a project, verify the correct path or
-initialize the desired codebase before further development.
+## Testing
+
+可使用 Playwright 打开页面并截图验证键盘/手型对齐：
+
+```python
+from playwright.sync_api import sync_playwright
+
+with sync_playwright() as p:
+    browser = p.chromium.launch()
+    page = browser.new_page(viewport={'width': 1200, 'height': 700})
+    page.goto('file:///Users/xicheng/ai/typing-practice.html')
+    page.screenshot(path='screenshot.png')
+    browser.close()
+```
