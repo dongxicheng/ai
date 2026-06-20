@@ -28,14 +28,14 @@ body {
 }
 header {
   width: 100%;
-  max-width: 1000px;
+  max-width: 685px;
   display: flex;
   justify-content: space-between;
   align-items: center;
   margin-bottom: 10px;
+  gap: 10px;
 }
-h1 { font-size: 1.4rem; }
-.toolbar { display: flex; gap: 10px; }
+.toolbar { display: flex; gap: 10px; flex-shrink: 0; }
 select, button {
   font-size: 0.9rem;
   padding: 8px 14px;
@@ -48,16 +48,24 @@ select, button {
 button.primary { background: var(--target); color: #fff; border-color: var(--target); }
 
 .instruction {
+  position: relative;
+  width: 100%;
+  max-width: 685px;
+  height: 2.8rem;
+  margin: 8px 0 18px;
+  overflow: hidden;
   font-size: 1.5rem;
   color: #555;
-  margin: 8px 0 18px;
-  text-align: center;
-  min-height: 2.5rem;
+}
+.instruction-inner {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
   display: flex;
   align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 4px;
+  white-space: nowrap;
+  transition: transform 0.2s ease;
 }
 .instruction span {
   display: inline-block;
@@ -89,21 +97,19 @@ button.primary { background: var(--target); color: #fff; border-color: var(--tar
 
 .stats {
   display: flex;
-  gap: 12px;
-  margin-bottom: 12px;
-  flex-wrap: wrap;
-  justify-content: center;
+  gap: 8px;
+  align-items: center;
 }
 .stat-box {
   background: #fff;
-  padding: 10px 22px;
-  border-radius: 16px;
+  padding: 6px 12px;
+  border-radius: 12px;
   box-shadow: 0 4px 12px rgba(0,0,0,0.06);
   text-align: center;
-  min-width: 90px;
+  min-width: 60px;
 }
-.stat-box .label { font-size: 0.75rem; color: var(--muted); }
-.stat-box .value { font-size: 1.3rem; font-weight: 800; }
+.stat-box .label { font-size: 0.7rem; color: var(--muted); }
+.stat-box .value { font-size: 1.1rem; font-weight: 800; }
 
 .keyboard-stage {
   position: relative;
@@ -156,8 +162,6 @@ button.primary { background: var(--target); color: #fff; border-color: var(--tar
 .target-display span.done { color: var(--muted); }
 .target-display span.wrong { color: var(--bad); background: rgba(239,68,68,0.12); }
 
-.hint { font-size: 0.85rem; color: var(--muted); margin-top: 10px; text-align: center; }
-
 @media (max-width: 860px) {
   .keyboard-stage { transform: scale(0.85); transform-origin: top; }
   .paper { transform: scale(0.95); transform-origin: top; }
@@ -166,7 +170,11 @@ button.primary { background: var(--target); color: #fff; border-color: var(--tar
 </head>
 <body>
 <header>
-  <h1>TypingClub 风格 - 英文打字练习</h1>
+  <div class="stats">
+    <div class="stat-box"><div class="label">正确率</div><div class="value" id="accuracy">100%</div></div>
+    <div class="stat-box"><div class="label">错误</div><div class="value" id="wrongCount">0</div></div>
+    <div class="stat-box"><div class="label">WPM</div><div class="value" id="wpm">0</div></div>
+  </div>
   <div class="toolbar">
     <select id="modeSelect">
       <option value="common100">常用100词</option>
@@ -177,12 +185,6 @@ button.primary { background: var(--target); color: #fff; border-color: var(--tar
     <button class="primary" id="resetBtn">🔄 重来</button>
   </div>
 </header>
-
-<div class="stats">
-  <div class="stat-box"><div class="label">正确率</div><div class="value" id="accuracy">100%</div></div>
-  <div class="stat-box"><div class="label">错误</div><div class="value" id="wrongCount">0</div></div>
-  <div class="stat-box"><div class="label">WPM</div><div class="value" id="wpm">0</div></div>
-</div>
 
 <div class="instruction" id="instruction"></div>
 
@@ -205,11 +207,13 @@ button.primary { background: var(--target); color: #fff; border-color: var(--tar
     .s {font-size: 12px;}
 
     path.deadkey {fill: orange;}
+	path.active {fill: #79bbff;}
 	path.correct {stroke: #c2ea9a;stroke-width: 4;}
 	path.incorrect {fill: #e97e7e;}
 	path.clickable:hover {cursor: pointer;stroke-width: 2px;}
 
     text {user-select: none;opacity: 0;}
+    text.active {opacity: 1;fill: #ffffff;}
     text.incorrect {fill: white;}
 </style>
 <g id="edclub-keys">
@@ -3233,8 +3237,6 @@ button.primary { background: var(--target); color: #fff; border-color: var(--tar
 
 </div>
 
-<div class="hint">按键盘上对应的键，手型图会切换成对应姿势。</div>
-
 <script>
 const fingerName = {
   L1:'left pinky', L2:'left ring', L3:'left middle', L4:'left index', L5:'left thumb',
@@ -3275,14 +3277,32 @@ function getFingerId(key) {
 }
 
 function renderText() {
-  let html = '';
-  for (let i = 0; i < text.length; i++) {
-    let cls = i < pos ? 'done' : (i === pos ? 'current' : '');
-    const ch = text[i];
-    html += `<span class="${cls}" data-idx="${i}">${ch === ' ' ? '␣' : ch}</span>`;
+  const existing = instruction.querySelectorAll('.instruction-inner span');
+  if (existing.length === text.length) {
+    existing.forEach((span, i) => {
+      span.className = i < pos ? 'done' : (i === pos ? 'current' : '');
+    });
+  } else {
+    let html = '';
+    for (let i = 0; i < text.length; i++) {
+      let cls = i < pos ? 'done' : (i === pos ? 'current' : '');
+      const ch = text[i];
+      html += `<span class="${cls}" data-idx="${i}">${ch === ' ' ? '␣' : ch}</span>`;
+    }
+    instruction.innerHTML = '<div class="instruction-inner">' + html + '</div>';
   }
-  instruction.innerHTML = html;
   updateView();
+  scrollToCurrent();
+}
+
+function scrollToCurrent() {
+  const inner = instruction.querySelector('.instruction-inner');
+  if (!inner) return;
+  const current = inner.querySelector('.current');
+  if (!current) return;
+  const cw = instruction.clientWidth;
+  const cx = current.offsetLeft + current.offsetWidth / 2;
+  inner.style.transform = `translateX(${cw / 2 - cx}px)`;
 }
 
 function showHandGroup(gid) {
@@ -3330,6 +3350,18 @@ function updateView() {
   const lower = ch.toLowerCase();
   const gid = keyToGroup[lower] || lower;
 
+  // 高亮当前需要按的键
+  const keyPath = document.querySelector('#keyboardSvg #' + CSS.escape(gid));
+  if (keyPath) {
+    keyPath.classList.add('active');
+    const label = lower === ' ' ? 'space' : lower;
+    document.querySelectorAll('#keyboardSvg text.ek2').forEach(t => {
+      if (t.textContent.trim().toLowerCase() === label) {
+        t.classList.add('active');
+      }
+    });
+  }
+
   if (document.querySelector('#handsSvg #' + CSS.escape(gid))) {
     showHandGroup(gid);
   } else {
@@ -3362,17 +3394,20 @@ function handleInput(key) {
   if (!startTime) { startTime = Date.now(); timerInterval = setInterval(updateStats, 1000); }
 
   const expected = text[pos].toLowerCase();
-  const span = instruction.querySelector(`span[data-idx="${pos}"]`);
   const ok = key === expected;
-  pressKey(key, ok);
+  const oldPos = pos;
   if (ok) {
     correct++; pos++;
   } else {
     wrong++;
-    if (span) span.classList.add('wrong');
   }
   updateStats();
   renderText();
+  if (!ok) {
+    const span = instruction.querySelector(`span[data-idx="${oldPos}"]`);
+    if (span) span.classList.add('wrong');
+  }
+  pressKey(key, ok);
 
   if (pos >= text.length) {
     clearInterval(timerInterval);
@@ -3398,7 +3433,7 @@ function resetGame() {
 
 document.getElementById('modeSelect').addEventListener('change', resetGame);
 document.getElementById('resetBtn').addEventListener('click', resetGame);
-window.addEventListener('resize', () => { if (pos < text.length) updateView(); });
+window.addEventListener('resize', () => { if (pos < text.length) { updateView(); scrollToCurrent(); } });
 
 renderText();
 updateStats();
